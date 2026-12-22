@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Landlord: the CRE arcade</title>
+<meta name="claude:search" content="A turn-based commercial real estate arcade game. You own a small neighborhood strip center, build new suites on excess land base-builder style, sell whenever you choose within ten years, weigh broker LOIs, manage tenant mix and co-tenant synergy, counter on rent, NNN versus gross structure, TI, deposits and guaranties, and survive floods, tax hikes and tenant bankruptcies. Pixel-art storefronts on a sky-blue cabinet; ends with an exit valuation, equity multiple and a shareable score. Similar to a landlord tycoon or property management simulator.">
+<meta name="description" content="Negotiate LOIs, survive floods and tenant bankruptcies, build suites and sell. A commercial real estate arcade game by Jon Moore.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LANDLORD: the commercial real estate arcade">
+<meta property="og:description" content="Negotiate LOIs, survive floods and tenant bankruptcies, build suites and sell. Can you underwrite better?">
+<meta property="og:url" content="https://jmoooore2001.github.io/landlord/">
+<meta property="og:image" content="https://jmoooore2001.github.io/landlord/thumb.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Jon Moore">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--sky:#5db6ea;--ink:#1d1d1f;--paper:#fffdf7;--tom:#ff5a36;--sun:#ffd23f;--grn:#1f8f4e;--mut:#575b63;--line:#d9d3c4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.px{font-family:"Press Start 2P",ui-monospace,monospace;font-weight:400;line-height:1.35;letter-spacing:0}
+h4{margin:0 0 6px;font-size:17px;line-height:1.3}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.panel{background:var(--paper);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);border-radius:4px}
+button{font:500 15px/1.2 Rubik,system-ui,sans-serif;min-height:44px;padding:8px 14px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:4px;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+button.pri{background:var(--tom);color:#fff}button.go{background:var(--sun)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.small{font-size:13px;color:var(--mut)}.pos{color:var(--grn)}.neg{color:#c4321a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:22px 0 14px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+.top h1{margin:0;font-size:clamp(24px,5vw,40px);color:#fff;text-shadow:4px 4px 0 var(--ink)}
+.top p{margin:6px 0 0;color:var(--ink);font-weight:500}
+.top .acts{display:flex;gap:8px}
+</style>
+<header class="top"><div class="wrap">
+  <div><h1>LANDLORD</h1><p>Maple Crossing · neighborhood strip center · hold up to 10 years, sell whenever you want</p></div>
+  <div class="acts"><button class="pri" id="sellBtn">Sell now</button><button id="lbOpen">Leaderboard</button><button id="howBtn">How to play</button><button id="newBtn">New game</button></div>
+</div></header>
+
+<style>
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;margin-bottom:18px;overflow:hidden}
+.hud div{padding:10px 14px;border-right:2px solid var(--line)}
+.hud div:last-child{border-right:0}
+.hud span{display:block;font-size:13px;color:var(--mut)}
+.hud b{font-size:20px;font-weight:700}
+</style>
+<div class="wrap"><div class="hud panel" id="hud"></div></div>
+
+<style>
+.stage{padding:0;overflow:hidden;margin-bottom:22px}
+.stage svg{display:block;width:100%;height:auto;max-height:46vh;shape-rendering:crispEdges}
+.stage svg text{font-family:"Press Start 2P",monospace}
+</style>
+<div class="wrap"><div class="stage panel"><svg id="stage" viewBox="0 0 400 180" role="img" aria-label="Pixel art of the Maple Crossing strip center"></svg></div></div>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:22px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.col h2{font-size:15px;margin:0 0 12px;color:#fff;text-shadow:3px 3px 0 var(--ink)}
+.suite{padding:14px 16px;margin-bottom:14px}
+.suite.vac{background:#efe9da}
+.sh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.sh .px{font-size:11px}
+.kv{display:grid;gap:2px;font-size:14px;margin-bottom:8px}
+.badge{display:inline-block;font:500 12px/1 Rubik,sans-serif;padding:4px 6px;border:2px solid var(--ink);border-radius:3px;vertical-align:middle;background:#fff}
+.t-national{background:#bfe6c9}.t-regional{background:#cfe3f7}.t-franchise{background:#f6e7a8}.t-local{background:#f8d4b8}.t-startup{background:#f7b8b0}
+.risk{font-size:13px;color:var(--mut)}
+.risk i{display:block;height:8px;background:var(--tom);border:2px solid var(--ink);margin-top:3px;min-width:6px}
+.card{padding:14px 16px;margin-bottom:14px;border-left-width:10px}
+.card.bad{border-left-color:var(--tom)}.card.good{border-left-color:var(--grn)}.card.info{border-left-color:#2b6fd0}.card.loi{border-left-color:var(--sun)}
+.card.done{opacity:.72;box-shadow:2px 2px 0 var(--ink)}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:6px}
+.tag{font:11px/1.3 "Press Start 2P",monospace}
+.note{font-style:italic;margin:0 0 8px;color:var(--mut)}
+.terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin:0 0 8px;font-size:14px}
+.terms div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:2px 0}
+.terms dt{color:var(--mut)}.terms dd{margin:0;font-weight:500;text-align:right}
+@media(max-width:480px){.terms{grid-template-columns:minmax(0,1fr)}}
+.card ul{margin:6px 0;padding-left:20px;font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.fit{display:grid;gap:2px;background:#f3efe4;border:2px solid var(--ink);padding:8px 10px;margin:0 0 8px;font-size:14px}
+.msg{background:#fff4c2;border:2px solid var(--ink);padding:6px 10px;font-size:14px;margin:8px 0 0}
+.res{font-weight:500;margin:8px 0 0}
+.endq{width:100%;font-size:16px;margin:4px 0 22px;min-height:56px}
+.empty{padding:16px;color:var(--mut)}
+</style>
+<main class="wrap main">
+  <section class="col"><h2>Rent roll</h2><div id="roll"></div></section>
+  <section class="col"><h2 id="inboxTitle">Inbox</h2><div id="inbox"></div><button class="endq go px" id="endq">End quarter</button></section>
+</main>
+
+<style>
+.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:22px}
+.item{padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.item p{margin:0;font-size:14px;flex:1}
+.item.own{background:#e3f3e6}
+.sec h2{font-size:15px;margin:8px 0 12px;color:#fff;text-shadow:3px 3px 0 var(--ink)}
+</style>
+<section class="wrap sec"><h2>Build more suites</h2><p id="bstat" style="margin:-4px 0 12px;font-weight:500"></p><div class="shop" id="builds"></div></section>
+<section class="wrap sec"><h2>Capital projects</h2><div class="shop" id="shop"></div></section>
+
+<style>
+.ledger{padding:16px;margin-bottom:22px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+@media(max-width:760px){.ledger{grid-template-columns:minmax(0,1fr)}}
+.bars{display:flex;align-items:center;gap:3px;height:150px;border-bottom:0;position:relative}
+.bars .b{flex:1;display:flex;flex-direction:column;height:100%}
+.bars .u,.bars .d{flex:1;display:flex}
+.bars .u{align-items:flex-end;border-bottom:2px solid var(--ink)}.bars .d{align-items:flex-start}
+.bars i{display:block;width:100%;border:1.5px solid var(--ink)}
+.log{max-height:220px;overflow:auto;font-size:14px;margin:0;padding-left:18px}
+.log li{margin-bottom:4px}
+.ledger h3{font-size:11px;margin:0 0 10px}
+</style>
+<section class="wrap sec"><h2>Ledger</h2><div class="ledger panel">
+  <div><h3>Quarterly cash flow after debt service</h3><div class="bars" id="bars"></div><p class="small" id="barsNote"></p></div>
+  <div><h3>Deal log</h3><ol class="log" id="log" reversed></ol></div>
+</div></section>
+
+<style>
+footer{padding:4px 0 40px}footer p{margin:0;font-size:14px;color:var(--ink)}
+.modal{position:fixed;inset:0;background:rgba(29,29,31,.55);display:none;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto;z-index:10}
+.modal.on{display:flex}
+.box{max-width:640px;width:100%;padding:24px}
+.box h2{font-size:clamp(18px,4vw,24px);margin:0 0 14px}
+.box h3{font-size:12px;margin:18px 0 8px}
+.box ul{padding-left:20px;margin:6px 0}.box li{margin-bottom:4px}
+.big{font-size:clamp(28px,7vw,44px);font-weight:700;margin:4px 0}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:12px 0}
+.stats div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:3px 0}
+textarea{width:100%;font:16px/1.4 Rubik,sans-serif;padding:10px;border:3px solid var(--ink);border-radius:4px;min-height:110px}
+.box a{color:var(--ink);font-weight:700}
+.lbform{display:flex;gap:8px;flex-wrap:wrap}.lbform input{flex:1;min-width:160px;font:16px Rubik,sans-serif;padding:8px 10px;border:3px solid var(--ink);border-radius:4px;min-height:44px}
+.best{margin:0;padding-left:22px}.best li{padding:3px 0;border-bottom:1px dashed var(--line)}.best span{color:var(--mut);font-size:14px}.best .hi{background:#fff4c2}
+.li{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:3px solid var(--ink);border-radius:4px;box-shadow:3px 3px 0 var(--ink);background:#0a66c2;color:#fff!important;text-decoration:none}
+</style>
+<footer class="wrap"><p><b>LANDLORD</b> is a game by Jon Moore.</p><p>All tenants, brokers and numbers are made up; the economics are simplified so a quarter plays in about a minute.</p></footer>
+
+<div class="modal" id="start"><div class="box panel">
+  <h2>LANDLORD</h2><p class="small" style="margin:-8px 0 12px">A game by Jon Moore</p>
+  <p>You just closed on <b>Maple Crossing</b>, a 12,500 SF strip center, for $3.35M: <b>$1.5M of your equity</b> and a $2.5M interest-only loan at 6.25%. You have $350k of cash, and the lender holds a $400k reserve for tenant improvements and leasing commissions (TI/LC). Two of four suites are leased. Lease it up, build more suites on the 14,000 SF of excess land, and sell whenever the number looks right. The loan matures after year 5, when you'll refinance at whatever rate the market gives you. The game ends at year 10 if you haven't sold.</p>
+  <h3>How to play</h3>
+  <ul>
+    <li>Each quarter, brokers send <b>LOIs</b> for vacant suites. Sign, counter once or twice, or pass. Push too hard and they walk.</li>
+    <li><b>NNN</b>: tenant pays taxes, insurance, CAM and their own repairs. <b>MG</b>: tenant pays CAM only. <b>Gross</b>: you pay it all.</li>
+    <li>NNN protects you from floods and tax hikes, but a weak-credit tenant absorbing those costs gets stressed, and stressed tenants go bankrupt.</li>
+    <li>Deposits and personal guaranties are what you recover when someone goes dark. In bankruptcy, a below-market lease gets <b>assumed</b>; an above-market one gets <b>rejected</b>.</li>
+    <li><b>Tenant mix matters.</b> Every tenant has a category, and some pairs help each other (a gym next to a boba shop) while others hurt (a gym next to a dentist). Good chemistry lowers default risk, helps negotiations, lifts market rents up to 8% and trims your exit cap. Bad chemistry does the reverse and triggers complaints. Each LOI shows how the tenant fits with your current lineup.</li>
+    <li>Build new suites like a base-builder: one crew, one project at a time, with a build timer. Pay cash or finance 65%. A finished suite is worth little to a buyer until it's leased, so it's best to pre-lease during the last quarter of construction.</li>
+    <li>Spend on capital projects to lift rents and cut risk. Watch your cash. If it goes negative, your investors fund one painful capital call. Run dry a second time and the lender takes the keys.</li>
+    <li>Finish a game and post your equity multiple to the <b>global leaderboard</b>.</li>
+    <li>Hit <b>Sell now</b> any quarter. You sell at a cap rate driven by NOI, tenant credit, lease term and how much is gross.</li>
+  </ul>
+  <div id="bestStart"></div>
+  <div class="acts"><button class="pri px" id="startBtn">Start</button><button id="contBtn" hidden>Continue saved game</button></div>
+</div></div>
+
+<div class="modal" id="sell"><div class="box panel" id="sellBox"></div></div>
+<div class="modal" id="lbm"><div class="box panel"><h2>Leaderboard</h2><p class="small" style="margin-top:-6px">Top 10 equity multiples from players everywhere.</p><div id="lbList"></div><div class="acts"><button id="lbClose">Close</button></div></div></div>
+<div class="modal" id="end"><div class="box panel" id="endBox"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=Math.random,pick=a=>a[Math.floor(R()*a.length)],rng=(a,b)=>a+R()*(b-a);
+const fk=n=>{const a=Math.abs(n),s=n<0?'−$':'$';return a>=1e6?s+(a/1e6).toFixed(2)+'M':a>=1e4?s+Math.round(a/1e3)+'k':a>=1e3?s+(a/1e3).toFixed(1)+'k':s+Math.round(a)};
+const d2=n=>'$'+n.toFixed(2);
+const wpick=w=>{let r=R()*Object.values(w).reduce((a,b)=>a+b,0);for(const k in w){r-=w[k];if(r<=0)return k}return Object.keys(w)[0]};
+
+const GAME_URL='https://jmoooore2001.github.io/landlord/';
+const SB='https://lvphffjmyvlfjtfbsbjg.supabase.co',SBK='sb_publishable_Hlu-yGqQkXPwkOnS7-jVxg_l9zlyyN1';
+const liHref=t=>'https://www.linkedin.com/feed/?shareActive=true&text='+encodeURIComponent(t);
+const SUITES=[{id:'A',sf:6000,base:20},{id:'B',sf:3000,base:24},{id:'C',sf:2000,base:26},{id:'D',sf:1500,base:28}];
+const EQUITY=1500000,QTRS=40,REFI=21,LAND=14000;
+const BUILDS=[{id:'shop',name:'Inline shop suite',sf:1500,cost:450000,q:2,base:28,desc:'Small-shop space that locals and franchisees lease fast.'},{id:'drive',name:'Endcap with drive-thru',sf:2400,cost:840000,q:3,base:34,desc:'Coffee and quick-service tenants pay up for a drive-thru lane.'},{id:'box',name:'Junior box',sf:8000,cost:1680000,q:4,base:17,desc:'One big rent check, and one big hole if it sits empty.'}];
+const TIERS={
+ national:{label:'National',hz:.004,rf:[.9,.97],st:{NNN:1},term:[40,28],bump:.015,ti:[35,45],free:[2,2],dep:0,guar:0,acc:.35,spread:-.25},
+ regional:{label:'Regional',hz:.012,rf:[.95,1.03],st:{NNN:.7,MG:.3},term:[28,20],bump:.025,ti:[25,35],free:[1,2],dep:1,guar:0,acc:.5,spread:0},
+ franchise:{label:'Franchisee',hz:.022,rf:[1,1.08],st:{NNN:.6,MG:.4},term:[20],bump:.03,ti:[20,30],free:[1,1],dep:2,guar:.5,acc:.6,spread:.15},
+ local:{label:'Local',hz:.032,rf:[1.02,1.12],st:{Gross:.5,MG:.3,NNN:.2},term:[12,20],bump:.03,ti:[10,20],free:[0,1],dep:2,guar:.6,acc:.65,spread:.3},
+ startup:{label:'Startup',hz:.05,rf:[1.12,1.3],st:{NNN:.7,Gross:.3},term:[12,20],bump:.03,ti:[5,15],free:[0,0],dep:1,guar:.2,acc:.75,spread:.5}};
+const TL=`national|Dollar Depot|value|b;national|SnapFit Mobile|service|s;national|Crust & Co. Pizza|food|s;national|QuickRx Pharmacy|medical|mb;national|PawPantry Pet Supply|pet|b;national|BurgerBarn|food|s;national|Cluck House Chicken|food|s;national|Daybreak Donuts|cafe|s;national|Bean Street Coffee|cafe|s;national|TaxPro Express|office|s;national|Allstead Insurance Agency|office|s;national|Mattress Mart|shop|m;national|Thrift Nation|value|b;national|FitNation 24|fitness|b;national|Budget Grocer|value|b;national|ToolTown Hardware|value|b;national|CraftCove|shop|b;national|AutoZoom Parts|auto|m;national|Wing Republic|food|s;national|Smoothie Lab|cafe|s;national|Spectrum Eyecare|medical|s;national|Signal Wireless|service|s;
+regional|Smokestack BBQ|food|sm;regional|Bright Smiles Dental|medical|sm;regional|Tri-County Urgent Care|medical|m;regional|Harbor Mattress|shop|m;regional|Sunbelt Credit Union|service|s;regional|Peak Physical Therapy|medical|sm;regional|Little Sprouts Daycare|kids|mb;regional|Tire Pros Auto Service|auto|m;regional|Hometown Furniture|shop|b;regional|Bounce Zone Trampoline Park|fun|b;regional|ClearView Optometry|medical|s;regional|Paws & Claws Animal Hospital|pet|m;regional|Taco Loco Cantina|food|m;regional|Sakura Hibachi|food|m;regional|Velvet Med Spa|beauty|sm;regional|Lone Star Liquor|liquor|m;regional|Primo Staffing|office|s;regional|Summit Climbing Gym|fitness|b;regional|Fresh Fields Market|value|b;
+franchise|Mighty Kicks Karate|kids|sm;franchise|Boba Bliss|cafe|s;franchise|Sub Station Grill|food|s;franchise|Bright Minds Tutoring|kids|s;franchise|Sweat Lab Fitness|fitness|m;franchise|Champion Cuts|service|s;franchise|Frosty Swirl Ice Cream|cafe|s;franchise|Hot Yoga Haus|fitness|m;franchise|Wax Wonders|beauty|s;franchise|Mail & Ship Center|service|s;franchise|Robo Kids Coding|kids|s;franchise|Massage Haven|beauty|m;franchise|Pet Pals Grooming|pet|s;franchise|Orange Peel Smoothies|cafe|s;franchise|Rapid Lube Oil Change|auto|m;franchise|Wing It|food|s;franchise|Club Pilates Studio|fitness|s;
+local|Rosa's Taqueria|food|s;local|Golden Nails & Spa|beauty|s;local|Iron Tribe Gym|fitness|m;local|Main St. Barber|service|s;local|Second Chapter Books|shop|s;local|Pho Real|food|s;local|Golden Dragon Chinese|food|s;local|Thai Orchid|food|s;local|Bella Napoli Trattoria|food|m;local|Sunrise Bakery|cafe|s;local|Suds Laundromat|service|m;local|Spotless Dry Cleaners|service|s;local|Ink Masters Tattoo|vice|s;local|ChiroPlus Chiropractic|medical|s;local|Little Lotus Montessori|kids|m;local|Halal Fresh Market|value|m;local|Ever After Bridal|shop|m;local|Pawsitive Dog Daycare|pet|m;local|Mike's Tire & Brake|auto|m;local|Smith & Co. CPA|office|s;local|Main St. Vape|vice|s;local|Crown Braids & Beauty|beauty|s;local|Salsa Dance Studio|fun|m;local|FixIt Phone Repair|service|s;local|Lucky Liquor & Wine|liquor|s;local|Seoul Kitchen|food|s;local|Farm Table Diner|food|m;
+startup|Zen CBD Lounge|vice|s;startup|Escape Room Odyssey|fun|m;startup|VR Arcade 3000|fun|m;startup|Crypto Cafe|cafe|s;startup|Pickle Pop-Up Shop|shop|s;startup|Axe Throwing Arena|fun|mb;startup|Cold Plunge Club|fitness|s;startup|Ghost Kitchen Collective|food|m;startup|Purrfect Cat Cafe|cafe|s;startup|Sneaker Resale Vault|shop|s;startup|IV Drip Bar|beauty|s;startup|Board Game Tavern|fun|m;startup|Leaf & Pot Plant Shop|shop|s;startup|Pickleball Paradise|fun|b;startup|Esports Lounge|fun|m;startup|Kombucha Taproom|cafe|s`;
+const TENANTS=TL.replace(/\n/g,'').split(';').map(r=>{const[tier,n,cat,sz]=r.split('|');return{tier,n,cat,sz}});
+const BROKERS=['Dana Whitfield · Cushwick & Co.','Marco Ruiz · Retail Realty Partners','Priya Shah · Sterling Tenant Rep','Bubba Collins · Collins Commercial','Lauren Kim · Meridian Retail Advisors'];
+const NOTES={national:['Real estate committee meets Thursday. They have two other sites in play.','Standard corporate lease form. They will not sign a personal guaranty.','Store-opening budget is locked for the year. They want speed.'],
+ regional:['Owner-operated group with 14 locations. Will share financials under NDA.','Expanding into the county and want a second unit here.','Backed by a private equity roll-up. Opening 20 stores this year.','Relocating from an older center across town where the anchor went dark.'],
+ franchise:['Franchisee owns 3 units. Franchisor already approved the site.','Multi-unit operator, but each store is its own LLC.','First-time franchisee, but the brand has a strong training program.','Franchisor requires a 10-year term option. Operator is experienced.'],
+ local:['In business 8 years down the street. Their lease there is up.','Great operator, thin on capital.','Family business, second generation. Loyal customers.','Owner wants to buy a home nearby and stay for decades.','Moving from a smaller space a mile away. Outgrew it.'],
+ startup:['First location, funded by a friends-and-family round.','Hot concept on social media. Revenue history: none.','They will pay top dollar and sign triple net today.','Founder quit a tech job to do this. Big dreams, small balance sheet.','Raised a seed round. Burning cash, but growing.']};
+const SHOP=[
+ {id:'facade',name:'Facade & storefront refresh',cost:150000,desc:'Market rents +8% and more broker tours.'},
+ {id:'lot',name:'Repave lot + LED lighting',cost:70000,desc:'Market rents +3%. Slip-and-fall claims cost far less.'},
+ {id:'roof',name:'New TPO roof',cost:180000,desc:'No more roof leaks. Buyers pay up for it (−15 bps exit cap).'},
+ {id:'flood',name:'Drainage & flood berm',cost:110000,desc:'Cuts flood damage by 60%.'},
+ {id:'sign',name:'Pylon sign on the highway',cost:35000,desc:'More LOIs for vacant suites.'},
+ {id:'led',name:'Smart HVAC controls',cost:60000,desc:'CAM −15%. HVAC failures cost less.'}];
+
+const CATS={auto:'Auto',pet:'Pet',beauty:'Beauty',office:'Office',liquor:'Liquor',value:'Daily needs',food:'Restaurant',cafe:'Cafe',medical:'Medical',fitness:'Fitness',service:'Service',kids:'Kids',fun:'Entertainment',shop:'Specialty retail',vice:'CBD/vape'};
+const CAT=Object.fromEntries(TENANTS.map(t=>[t.n,t.cat]));
+const PAIRS={'food|value':[1,'errand trips turn into lunch'],'service|value':[1,'quick stops stack together'],'medical|value':[1,'Rx pickup plus errands'],'value|value':[-1,'same shopper, split wallet'],
+ 'food|food':[1,'a food cluster becomes a destination'],'fitness|food':[-1,'both peak at 6 pm and fight for parking'],'food|fun':[2,'dinner and a game night'],'food|kids':[1,'pizza after class'],
+ 'cafe|fitness':[2,'post-workout drinks'],'cafe|kids':[1,'parents wait with a drink'],'cafe|service':[1,'coffee while you wait'],'cafe|shop':[1,'browse with a coffee'],
+ 'medical|medical':[1,'a medical cluster shares referrals'],'fitness|medical':[-2,'no cross-shopping, and gym crowds swamp patient parking'],'medical|vice':[-2,'patients complain about the smell'],'fun|medical':[-1,'noisy teens outside a medical office'],
+ 'kids|vice':[-2,"parents won't drop kids next to a CBD lounge"],'fun|kids':[1,'birthday parties next door'],'fitness|fitness':[-2,'two gyms split the same members'],'fitness|kids':[1,'parents work out during class'],
+ 'fun|fun':[-1,'splitting the same weekend crowd'],'value|vice':[-1,'family shoppers steer clear'],'service|service':[1,'a services row people remember'],
+ 'auto|food':[1,'customers grab lunch while they wait'],'auto|cafe':[1,'coffee during an oil change'],'auto|medical':[-1,'fumes and air-gun noise next to patients'],'auto|kids':[-1,'fumes next to a kids program'],'auto|beauty':[-1,'fumes drift into the salon'],
+ 'pet|value':[1,'pet food on the weekly errand run'],'medical|pet':[-1,'barking dogs next to patients'],'food|pet':[-1,'dog smells next to a dining room'],'pet|pet':[1,'a pet hub people drive to'],
+ 'beauty|service':[1,'self-care errands stack together'],'beauty|cafe':[1,'a latte after the appointment'],'beauty|fitness':[1,'the same self-care crowd'],'beauty|beauty':[-1,'competing for the same clients'],'beauty|medical':[1,'wellness and aesthetics cross-refer'],
+ 'food|office':[1,'a built-in lunch crowd'],'cafe|office':[2,'the morning coffee crowd'],'fun|office':[-1,'thumping bass during client calls'],
+ 'kids|liquor':[-2,'parents hate it next to the kids program'],'liquor|medical':[-1,'not the look patients want'],'food|liquor':[1,'a bottle with takeout'],'liquor|liquor':[-2,'two liquor stores split every sale'],'fitness|liquor':[-1,'not the gym crowd'],
+ 'shop|shop':[1,'browsers wander store to store'],'food|shop':[1,'shopping trips end with a meal'],'kids|value':[1,'errands during class pickup']};
+const catOf=n=>CAT[n]||'service',pairOf=(a,b)=>PAIRS[[a,b].sort().join('|')]||[0,''];
+function synFor(name,i){let t=0;const notes=[];S.suites.forEach((u,j)=>{if(j===i||!u.lease||u.lease.name===name)return;const[v,r]=pairOf(catOf(name),catOf(u.lease.name));if(v){t+=v;notes.push([v,u.lease.name,r])}});return{t,notes}}
+function mixTotal(){let t=0;const L=S.suites.map(u=>u.lease).filter(Boolean);for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++)t+=pairOf(catOf(L[a].name),catOf(L[b].name))[0];return t}
+const mixF=()=>Math.min(1.08,Math.max(.92,1+.01*mixTotal()));
+const synTxt=sy=>sy.notes.length?sy.notes.sort((a,b)=>Math.abs(b[0])-Math.abs(a[0])).slice(0,3).map(([v,n,r])=>`<span class="${v>0?'pos':'neg'}">${v>0?'+':'−'}${Math.abs(v)}</span> ${n}: ${r}`).join('<br>'):'No real overlap with your other tenants.';
+let S=null;
+const tot=()=>S.suites.reduce((a,u)=>a+(u.bq?0:u.sf),0),DS=()=>S.loan*S.rate/4,busy=()=>S.suites.some(u=>u.bq>0),landLeft=()=>LAND-(S.landUsed||0);
+const mkt=i=>S.suites[i].base*S.m*S.boost*mixF();
+const opex=()=>({tax:3*S.adj.tax,ins:(1.25+(S.floodIns?1:0))*S.adj.ins,cam:2.5*S.adj.cam*(S.capex.led?.85:1)});
+const allOx=()=>{const o=opex();return o.tax+o.ins+o.cam};
+const addOn=st=>{const o=opex();return st==='Gross'?o.tax+o.ins+o.cam:st==='MG'?o.tax+o.ins:0};
+const nnnEq=L=>L.rent-addOn(L.st);
+const live=u=>u.lease&&u.lease.start<=S.q?u.lease:null;
+const occ=()=>S.suites.map((u,i)=>[u,i]).filter(([u])=>live(u));
+const log=t=>{S.log.unshift(`Q${S.q}: ${t}`);S.log.length=Math.min(S.log.length,60)};
+const ev=(tone,title,body,type,choices,def,p)=>({kind:'event',id:++S.seq,tone,title,body,type:type||null,choices:choices||null,def:def||null,p:p||{},done:false});
+
+function hazard(L,i){let h=Math.min(2,Math.max(.5,1-.12*synFor(L.name,i).t))*TIERS[L.tier].hz*(1+L.stress*.25)*(S.rec>0?1.8:1);if(nnnEq(L)>mkt(i)*1.1)h*=1.5;return Math.min(h,.5)}
+function stress(L,cost,i){L.stress+=cost/Math.max(1,L.rent*S.suites[i].sf)*10}
+function payTILC(a){const r=Math.min(S.reserve,a);S.reserve-=r;S.cash-=a-r}
+function totRent(L,sf,rent){let t=0,r=rent;for(let y=0;y<L.term/4;y++){t+=r*sf;r*=1+L.bump}return t}
+const lc=L=>totRent(L,S.suites[L.suite].sf,L.rent)*.05;
+function ner(L){const sf=S.suites[L.suite].sf,nn=nnnEq(L),yrs=L.term/4;return(totRent(L,sf,nn)-L.ti*sf-lc(L)-L.free/4*nn*sf)/sf/yrs}
+
+function newGame(){
+ S={q:1,cash:350000,reserve:400000,calls:0,equityIn:EQUITY,m:1,boost:1,adj:{tax:1,ins:1,cam:1},floodIns:false,capex:{},rec:0,
+  suites:SUITES.map(s=>({...s,lease:null})),loan:2500000,rate:.0625,landUsed:0,inbox:[],news:[],pendingBk:[],flash:{},log:[],hist:[],
+  stats:{floods:0,bk:0,signed:0},used:['Dollar Depot','Golden Nails & Spa'],seq:0,over:null};
+ S.suites[0].lease={name:'Dollar Depot',tier:'national',st:'NNN',rent:19,bump:.015,term:40,left:10,free:0,dep:0,guar:false,start:0,stress:0,age:2,suite:0};
+ S.suites[2].lease={name:'Golden Nails & Spa',tier:'local',st:'Gross',rent:31,bump:.03,term:20,left:6,free:0,dep:10000,guar:true,start:0,stress:0,age:2,suite:2};
+ log('Closed on Maple Crossing. Suites B and D are dark.');
+ genQuarter();save();render();
+}
+
+/* ---------- quarter engine ---------- */
+function pl(apply){
+ const o=opex(),all=o.tax+o.ins+o.cam;let base=0,rec=0,repay=0;
+ S.suites.forEach((u,i)=>{const L=live(u);if(!L)return;const sf=S.suites[i].sf;
+  let b=L.free>0?0:L.rent*sf/4;
+  if(L.deferQ>0){if(apply)L.owed=(L.owed||0)+b/2;b/=2}
+  else if(L.owed>0){const p=Math.min(L.owed,L.owedPay||L.owed/4);repay+=p;if(apply)L.owed-=p}
+  base+=b;rec+=L.st==='NNN'?all*sf/4:L.st==='MG'?o.cam*sf/4:0});
+ const ox=all*tot()/4,noi=base+rec-ox;return{base,rec,ox,noi,repay,cf:noi+repay-DS()};
+}
+
+function endQuarter(){
+ S.inbox.filter(x=>!x.done).forEach(x=>{if(x.kind==='event'&&x.choices)resolve(x,x.def,true);else if(x.kind==='loi'){x.done=true;x.result='Expired. The tenant moved on.';S.cool=S.cool||{};S.cool[x.loi.name]=S.q+6}else x.done=true});
+ const p=pl(true);S.cash+=p.cf;S.hist.push({q:S.q,cf:p.cf,noi:p.noi});
+ log(`NOI ${fk(p.noi)}, debt service ${fk(DS())}, cash flow ${fk(p.cf)}.`);
+ S.suites.forEach((u,i)=>{const L=live(u);if(!L)return;
+  if(L.free>0)L.free--;
+  if(L.deferQ>0){L.deferQ--;if(!L.deferQ)L.owedPay=L.owed/4}
+  L.age++;L.left--;if(L.age%4===0)L.rent*=1+L.bump;L.stress*=.7;
+  if(L.left<=0){log(`${L.name} lease expired. Suite ${u.id} is vacant.`);S.news.push(ev('info',`${L.name} moved out`,`Their lease expired and Suite ${u.id} is dark. Deposit returned.`));u.lease=null}});
+ S.suites.forEach((u,i)=>{const L=live(u);if(L&&R()<hazard(L,i))bk(u,i)});
+ S.m=Math.min(1.3,Math.max(.8,S.m*(1+(R()+R()+R()-1.5)*.03+.004)));
+ if(S.rec>0)S.rec--;
+ S.suites.forEach(u=>{if(u.bq>0){u.bq--;if(!u.bq){log(`Construction done: Suite ${u.id} (${u.sf.toLocaleString()} SF).`);S.news.push(ev('good',`Suite ${u.id} is built`,`Your new ${u.kind.toLowerCase()} is finished. ${u.lease?`${u.lease.name} starts build-out now.`:`It's ${u.sf.toLocaleString()} SF of vacant space until you lease it, and you carry its taxes, insurance and CAM.`}`))}}});
+ S.q++;if(S.q===REFI)refi();
+ if(S.cash<0){if(!S.calls){const c=Math.ceil((-S.cash+100000)/50000)*50000;S.calls=1;S.equityIn+=c;S.cash+=c;log(`Capital call: investors wired ${fk(c)}.`);S.news.push(ev('bad','Capital call',`Cash went negative, so you called ${fk(c)} from your investors. It counts as new equity, and it hurts your multiple. <b>There won't be a second one.</b>`))}
+ else{S.over={reason:'foreclosure',mult:0,irr:-1,yrs:(S.q-1)/4,net:0};log('Cash ran out again. The lender took the keys.');save();render();showEnd();return}}
+ if(S.q>QTRS){finish('hold');return}
+ genQuarter();save();render();window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function bk(u,i){
+ const L=u.lease,sf=S.suites[i].sf,q4=Math.min(4,L.left)*L.rent*sf/4;S.stats.bk++;
+ if(['national','regional','franchise'].includes(L.tier)&&nnnEq(L)<mkt(i)*.97){
+  L.stress=0;S.news.push(ev('good',`${L.name} filed Chapter 11`,`Your lease is <b>below market</b> (${d2(nnnEq(L))} vs ${d2(mkt(i))} NNN), so the debtor <b>assumed</b> it. Rent keeps coming. Below-market leases are the ones that survive bankruptcy.`));
+  log(`${L.name} filed Ch. 11 but assumed the lease.`);return}
+ const dep=L.dep||0,g=L.guar?q4*.5:0,claim=['national','regional'].includes(L.tier)?q4*.15:0;S.cash+=dep+g+claim;
+ S.news.push(ev('bad',`${L.name} went bankrupt`,`They rejected the lease and went dark in Suite ${u.id}. ${L.st==='NNN'&&L.stress>1.5?'Weak credit on a NNN lease: the pass-through costs squeezed their margins. ':''}${nnnEq(L)>mkt(i)*1.1?'They were paying well above market, which raised the odds. ':''}Recovered: deposit ${fk(dep)}${L.guar?`, personal guaranty ${fk(g)}`:', no guaranty to chase'}${claim?`, bankruptcy claim ${fk(claim)}`:''}.${L.owed>0?` Deferred rent of ${fk(L.owed)} is gone.`:''} The TI you paid walks out with them.`));
+ log(`${L.name} went bankrupt and rejected the lease. Recovered ${fk(dep+g+claim)}.`);
+ S.pendingBk.push(u.id);u.lease=null;
+}
+
+/* ---------- events ---------- */
+const GEN={
+ flood(){const dmg=rng(60000,180000)*(S.capex.flood?.4:1),cov=S.floodIns?.2:1;let ll=dmg*.4*cov;
+  const lines=[`Structure and common areas: ${fk(dmg*.4*cov)} on you`];
+  S.suites.forEach((u,i)=>{if(u.bq)return;const share=dmg*.6*S.suites[i].sf/tot()*cov,L=live(u);
+   if(!L){ll+=share;lines.push(`Suite ${u.id} (vacant): ${fk(share)} on you`);return}
+   const tp=L.st==='NNN'?1:L.st==='MG'?.5:0;ll+=share*(1-tp);if(tp)stress(L,share*tp,i);
+   lines.push(`Suite ${u.id} ${L.name} (${L.st}): tenant ${fk(share*tp)}, you ${fk(share*(1-tp))}`)});
+  S.cash-=ll;S.stats.floods++;S.flash.flood=1;log(`Flash flood. ${fk(ll)} on the landlord.`);
+  return ev('bad','Flash flood',`Five inches of rain in two hours. Total damage ${fk(dmg/cov)}${S.floodIns?', and your flood policy paid 80%':' with no flood policy'}${S.capex.flood?' (the drainage work cut it 60%)':''}.<ul>${lines.map(l=>`<li>${l}</li>`).join('')}</ul>Your share: <b>${fk(ll)}</b>. Tenants who paid repairs are now under strain.`)},
+ roof(){const c=rng(40000,90000);S.cash-=c;log(`Roof leak repair ${fk(c)}.`);
+  return ev('bad','Roof leak',`The 22-year-old roof finally gave up over Suite ${pick(['A','B','C','D'])}. Roof and structure are on the landlord under every lease you have. Repair: <b>${fk(c)}</b>. A new roof would end this.`)},
+ hvac(){const[u,i]=pick(occ()),L=u.lease,c=rng(12000,25000)*(S.capex.led?.7:1),tp=L.st==='NNN'?1:L.st==='MG'?.5:0;
+  S.cash-=c*(1-tp);if(tp)stress(L,c*tp,i);log(`HVAC failure at ${L.name}.`);
+  return ev('bad',`HVAC died at ${L.name}`,`Rooftop unit replacement: ${fk(c)}. On a ${L.st} lease, the tenant pays ${fk(c*tp)} and you pay <b>${fk(c*(1-tp))}</b>.${tp?' That hurt their cash flow.':''}`)},
+ tax(){S.adj.tax*=1.2;let mine=0,t=[];S.suites.forEach((u,i)=>{if(u.bq)return;const sf=u.sf,x=.6*sf,L=live(u);if(L&&L.st==='NNN'){stress(L,x*.5,i);t.push(L.name)}else mine+=x});log('Tax reassessment: +20%.');
+  return ev('bad','Tax reassessment',`The county reassessed on your purchase price. Taxes are up 20% for good. ${t.length?`Passed through to ${t.join(', ')} (NNN). `:''}Your extra cost: <b>${fk(mine)}/yr</b> on vacant, MG and gross space.`)},
+ ins(){S.adj.ins*=1.3;log('Insurance renewal: +30%.');
+  return ev('bad','Insurance renewal +30%','Your carrier repriced the whole coastal-storm book. NNN tenants absorb their share through pass-throughs; you eat it on vacant, MG and gross suites.')},
+ relief(){const w=occ().filter(([u])=>['local','startup','franchise'].includes(u.lease.tier)&&!u.lease.deferQ&&!(u.lease.owed>0));const[u,i]=pick(w),L=u.lease;
+  return ev('info',`${L.name} asks for rent relief`,`“Sales are down 30% since the road construction. Can we pay half rent for two quarters and catch up next year?” They have ${L.left} quarters left${L.guar?' and a personal guaranty':' and no guaranty'}.`,'relief',[['grant','Defer 50% for 2 qtrs'],['ext','Defer, but only with a 2-yr extension'],['deny','Deny']],'deny',{i,name:L.name})},
+ suit(){const c=S.capex.lot?10000:rng(25000,60000);S.cash-=c;log(`Slip-and-fall claim ${fk(c)}.`);
+  return ev('bad','Slip-and-fall claim',`A shopper tripped in a pothole in the lot. Your deductible and legal fees: <b>${fk(c)}</b>.${S.capex.lot?' The new lot and lighting kept it small.':''}`)},
+ recession(){S.rec=4;S.m*=.9;log('Recession: market rents −10%.');
+  return ev('bad','Recession','Consumer spending is falling. Market rents drop 10% and tenant defaults run 80% higher for the next year. Weak tenants paying above market are the most exposed.')},
+ boom(){S.m*=1.07;log('New apartments nearby: market rents +7%.');
+  return ev('good','400 apartments break ground next door','More rooftops, more shoppers. Market rents are up 7%. Leasing just got easier.')},
+ buyout(){const v=valuation(),pr=v.price*rng(1,1.1);
+  return ev('info','Unsolicited offer',`A 1031 buyer with a deadline offers <b>${fk(pr)}</b> for Maple Crossing, all cash, closing in 30 days. That's a ${(v.noi/pr*100).toFixed(2)}% cap on in-place NOI. Take it and the game ends here.`,'buyout',[['yes','Sell'],['no','Keep holding']],'no',{price:pr})},
+ term(){const o=occ().filter(([u])=>u.lease.left>6),[u,i]=pick(o),L=u.lease,fee=L.rent*S.suites[i].sf/4*rng(2,3);
+  return ev('info',`${L.name} wants out early`,`Corporate is right-sizing. They'll pay a <b>${fk(fee)}</b> termination fee to walk away from ${L.left} remaining quarters at ${d2(L.rent)}/SF (market is ${d2(mkt(i)+addOn(L.st))} on a ${L.st} basis).`,'term',[['yes','Take the fee'],['no','Hold them to the lease']],'no',{i,name:L.name,fee})},
+clash(){const pr=[];occ().forEach(([a,i])=>occ().forEach(([b,j])=>{if(i<j){const[v,r]=pairOf(catOf(a.lease.name),catOf(b.lease.name));if(v<0)pr.push([i,j,r])}}));const[i,j,r]=pick(pr),[x,y]=R()<.5?[i,j]:[j,i],L=S.suites[x].lease,M=S.suites[y].lease;
+  return ev('bad',`${L.name} is complaining about ${M.name}`,`“Since they opened, our business is down: ${r}.” ${L.name} wants a permanent 5% rent cut or they'll start looking elsewhere.`,'clash',[['cut','Give the 5% cut'],['no','Tell them to hang in there']],'no',{i:x,name:L.name})},
+ assign(){const o=occ().filter(([u])=>u.lease.tier!=='national'),[u,i]=pick(o),L=u.lease,nt=wpick({regional:.2,franchise:.25,local:.25,startup:.3}),nn=(pick(TENANTS.filter(t=>t.tier===nt&&!S.used.includes(t.n)))||{n:'New Owner LLC'}).n;
+  return ev('info',`${L.name} is selling the business`,`They want to assign the lease to <b>${nn}</b> (${TIERS[nt].label} credit). Approving releases the current tenant.`,'assign',[['ok','Approve'],['guar','Approve with a new personal guaranty'],['deny','Deny']],'deny',{i,name:L.name,nn,nt})}
+};
+const EV=[['damage',3.1,()=>1],['tax',.7,()=>S.adj.tax<1.5],['ins',.6,()=>S.adj.ins<1.7],
+ ['relief',1,()=>occ().some(([u])=>['local','startup','franchise'].includes(u.lease.tier)&&!u.lease.deferQ&&!(u.lease.owed>0))],['suit',.6,()=>1],['recession',.45,()=>!S.rec],['boom',.45,()=>S.m<1.2],
+ ['buyout',.45,()=>S.q>=6],['term',.5,()=>occ().some(([u])=>u.lease.left>6)],['clash',.9,()=>occ().some(([a,i])=>occ().some(([b,j])=>i<j&&pairOf(catOf(a.lease.name),catOf(b.lease.name))[0]<0))],['assign',.6,()=>occ().some(([u])=>u.lease.tier!=='national')]];
+
+const DMG=[
+ {id:'flood',w:.55},
+ {id:'roof',w:.35,ok:()=>!S.capex.roof,t:'Roof leak',c:[40000,90000],cls:'struct',b:'The 22-year-old roof finally gave out. Roof and structure are the landlord’s under every lease you have. A new roof would end this.'},
+ {id:'hail',w:.3,t:'Hailstorm',c:[30000,120000],cls:'ins',m:()=>S.capex.roof?.4:1,b:'Golf-ball hail shredded rooftop units and skylights.'},
+ {id:'hvac',w:.45,t:'HVAC died',cls:'suite',c:[12000,25000],m:()=>S.capex.led?.7:1,b:'The rooftop unit is done and needs replacing.'},
+ {id:'sinkhole',w:.2,t:'Sinkhole in the parking lot',cls:'cam',c:[35000,80000],m:()=>S.capex.lot?.5:1,b:'A storm drain collapsed and swallowed two parking spaces.'},
+ {id:'pipe',w:.3,t:'Burst pipe',cls:'suite',c:[8000,30000],b:'A pipe froze and burst overnight, flooding the back of the suite.'},
+ {id:'sewer',w:.25,t:'Sewer backup',cls:'cam',c:[15000,45000],m:()=>S.capex.flood?.5:1,b:'The main sewer line backed up into the service corridor.'},
+ {id:'crash',w:.2,t:'Car through the storefront',cls:'ins',c:[25000,70000],b:'A driver hit the gas instead of the brake and ended up in the sales floor.'},
+ {id:'vandal',w:.3,t:'Vandalism',cls:'suite',c:[4000,15000],m:()=>S.capex.lot?.5:1,b:'Smashed glass and graffiti overnight.'},
+ {id:'ada',w:.2,t:'ADA lawsuit',cls:'struct',c:[30000,70000],b:'A serial plaintiff sued over ramp slopes and parking signage. You settle and retrofit.'},
+ {id:'fire',w:.15,t:'Fire marshal orders a sprinkler upgrade',cls:'struct',c:[45000,110000],b:'The sprinkler system is out of code. Capital code work stays with the landlord, even under NNN.'},
+ {id:'transformer',w:.15,t:'Transformer failure',cls:'cam',c:[20000,55000],m:()=>S.capex.led?.7:1,b:'The whole center went dark for a day.'},
+ {id:'grease',w:.2,ok:()=>occ().some(([u])=>catOf(u.lease.name)==='food'),cat:'food',t:'Grease trap overflow',cls:'suite',c:[6000,20000],b:'The restaurant skipped trap cleanings and it backed up into the line.'},
+ {id:'mold',w:.15,t:'Mold behind the drywall',cls:'suite',c:[15000,40000],b:'An old leak left mold in the walls. It has to be remediated before the space can stay open.'},
+ {id:'termite',w:.1,t:'Termite damage',cls:'struct',c:[20000,50000],b:'Termites got into the wood framing behind the storefronts.'},
+ {id:'lights',w:.2,ok:()=>!S.capex.lot,t:'Parking lot lights failed',cls:'cam',c:[10000,25000],b:'Half the poles went dark and tenants are complaining about safety.'},
+ {id:'signhit',w:.1,ok:()=>S.capex.sign,t:'A truck clipped your pylon sign',cls:'ins',c:[15000,35000],b:'The sign is leaning over the highway.'},
+ {id:'ice',w:.15,t:'Ice storm',cls:'cam',c:[10000,30000],b:'Snow removal, salt and a crushed gutter line.'}];
+GEN.damage=function(){
+ const ok=DMG.filter(d=>!d.ok||d.ok()),w={};ok.forEach(d=>w[d.id]=d.w);const dk=wpick(w),d=DMG.find(x=>x.id===dk);if(d.id==='flood')return GEN.flood();
+ const cost=rng(...d.c)*(d.m?d.m():1);let ll=0,ln='',title=d.t;
+ if(d.cls==='struct'){ll=cost;ln=`Cost ${fk(cost)}. Structure and code work belong to the landlord under NNN, MG and gross leases alike.`}
+ else if(d.cls==='ins'){const ded=Math.min(cost,25000);ll=ded;S.adj.ins*=1.08;ln=`Damage ${fk(cost)}. Insurance paid ${fk(cost-ded)} and you paid the ${fk(ded)} deductible. Premiums rise 8%, which NNN tenants share through pass-throughs.`}
+ else if(d.cls==='cam'){let tn=0;S.suites.forEach((u,i)=>{if(u.bq)return;const sh=cost*u.sf/tot(),L=live(u);if(L&&L.st!=='Gross'){tn+=sh;stress(L,sh*.6,i)}else ll+=sh});
+  ln=`Cost ${fk(cost)}. It's a common-area expense, so NNN and MG tenants reimbursed ${fk(tn)} through CAM. You paid ${fk(ll)} for the vacant and gross-lease share.`}
+ else{let c=S.suites.map((u,i)=>[u,i]).filter(([u])=>!u.bq);if(d.cat)c=occ().filter(([u])=>catOf(u.lease.name)===d.cat);else if(occ().length&&R()<.75)c=occ();
+  const[u,i]=pick(c),L=live(u),tp=L?(L.st==='NNN'?1:L.st==='MG'?.5:0):0;ll=cost*(1-tp);if(tp)stress(L,cost*tp,i);
+  title+=` in Suite ${u.id}${L?` (${L.name})`:''}`;ln=L?`Cost ${fk(cost)}. On a ${L.st} lease the tenant pays ${fk(cost*tp)} and you pay ${fk(ll)}.${tp?' That squeezed their cash flow.':''}`:`Cost ${fk(cost)}. The suite is vacant, so it's all yours.`}
+ S.cash-=ll;log(`${title}: ${fk(ll)} on the landlord.`);
+ return ev('bad',title,`${d.b} ${ln} <b>Your cost: ${fk(ll)}.</b>`);
+};
+const RES={
+ buyout(it,k){if(k==='yes'){setTimeout(()=>finish('buyout',it.p.price));return'Sold.'}return'You passed. Holding for the full plan.'},
+ relief(it,k){const L=S.suites[it.p.i].lease;if(!L||L.name!==it.p.name)return'Moot, the tenant is gone.';
+  if(k==='deny'){L.stress+=4;return`Denied. ${L.name} is scrambling, and their default risk jumped.`}
+  L.deferQ=2;L.stress=0;if(k==='ext'){if(R()<.7){L.left+=8;L.term+=8;return'Done: deferral in exchange for a 2-year extension.'}L.stress+=1;L.deferQ=2;return'They balked at the extension but you granted the deferral anyway.'}
+  return'Deferral granted: 50% rent for two quarters, repaid over the following year.'},
+ term(it,k){const u=S.suites[it.p.i],L=u.lease;if(!L||L.name!==it.p.name)return'Moot, the tenant is gone.';
+  if(k==='yes'){S.cash+=it.p.fee;u.lease=null;log(`${it.p.name} paid ${fk(it.p.fee)} to terminate.`);return`Fee collected. Suite ${u.id} is now vacant.`}
+  L.stress+=3;return`They'll stay, unhappily. Default risk is up.`},
+ clash(it,k){const L=S.suites[it.p.i].lease;if(!L||L.name!==it.p.name)return'Moot, the tenant is gone.';if(k==='cut'){L.rent*=.95;L.stress=0;return`Rent cut 5%. ${L.name} is placated for now.`}L.stress+=3;return`${L.name} is unhappy and their default risk is up. The mix problem isn't going away.`},
+ assign(it,k){const L=S.suites[it.p.i].lease;if(!L||L.name!==it.p.name)return'Moot, the tenant is gone.';
+  if(k==='deny'){L.stress+=3;return`Denied. ${L.name} can't sell and is losing interest in the store.`}
+  if(k==='guar'&&R()>.6){L.stress+=2;return'The buyer refused to sign a guaranty and the sale fell apart.'}
+  S.used.push(it.p.nn);L.name=it.p.nn;L.tier=it.p.nt;L.guar=k==='guar';L.stress=0;
+  return`Approved. ${it.p.nn} now holds the lease${k==='guar'?' with a fresh personal guaranty':', with no guaranty behind it'}.`},
+ renew(it,k){const u=S.suites[it.p.i],L=u.lease;if(!L||L.name!==it.p.name)return'Moot.';const sf=S.suites[it.p.i].sf;
+  if(k==='no'){L.leaving=true;return`You'll let them go. Suite ${u.id} turns over in ${L.left} quarters.`}
+  let rent=it.p.rent;if(k==='mkt'){if(R()<TIERS[L.tier].acc+.05)rent=it.p.mrent;else{L.leaving=true;return`They refused market rent and will move out at expiry.`}}
+  L.rent=rent;L.left+=20;L.term+=20;L.asked=false;L.leaving=false;payTILC(5*sf+totRent({term:20,bump:L.bump},sf,rent)*.025);S.stats.signed++;
+  log(`Renewed ${L.name} for 5 years at ${d2(rent)}/SF.`);return`Renewed for 5 years at ${d2(rent)}/SF ${L.st}.`}
+};
+
+function resolve(it,k,auto){if(it.done)return;it.done=true;it.result=(auto?'No answer, so the default applied. ':'')+RES[it.type](it,k)}
+
+/* ---------- LOIs ---------- */
+function genLOI(i){
+ const s=S.suites[i],sz=s.sf<=2400?'s':s.sf<=4000?'m':'b',drive=/drive/i.test(s.kind||'');S.seen=S.seen||{};S.cool=S.cool||{};
+ const w=sz==='b'?{national:.35,regional:.35,franchise:.1,local:.1,startup:.1}:{national:.15,regional:.2,franchise:.25,local:.27,startup:.13};
+ const ok=t=>t.sz.includes(sz)&&!S.used.includes(t.n)&&!S.inbox.some(x=>x.loi&&x.loi.name===t.n)&&(S.seen[t.n]||0)<2&&!(S.cool[t.n]>S.q);
+ let pool=TENANTS.filter(ok);if(drive&&R()<.8){const d=pool.filter(t=>['food','cafe'].includes(t.cat));if(d.length)pool=d}
+ const tw=wpick(w),pt=pool.filter(t=>t.tier===tw);if(pt.length)pool=pt;if(!pool.length)return null;
+ const fresh=pool.filter(t=>!S.seen[t.n]),T=pick(fresh.length&&R()<.9?fresh:pool);S.seen[T.n]=(S.seen[T.n]||0)+1;
+ const tier=T.tier,t=TIERS[tier],st=wpick(t.st),nn=mkt(i)*rng(...t.rf)*(drive&&['food','cafe'].includes(T.cat)?1.08:1);
+ return{kind:'loi',id:++S.seq,done:false,loi:{name:T.n,tier,st,rent:+(nn+addOn(st)).toFixed(2),bump:t.bump,term:pick(t.term),ti:Math.round(rng(...t.ti)),free:Math.round(rng(...t.free)),depMo:t.dep,guar:R()<t.guar,suite:i,broker:pick(BROKERS),note:pick(NOTES[tier]),rounds:0,final:false}};
+}
+const ASK={rent:0,nnn:.1,guar:-.15,ti:-.05,dep:.05,free:0};
+function counter(it,k){
+ const L=it.loi,t=TIERS[L.tier];let p=t.acc+(S.m*S.boost-1)*1.5+ASK[k]+.05*synFor(L.name,L.suite).t;if(L.rounds>0)p*=.6;L.rounds++;
+ if(R()<p){
+  if(k==='rent')L.rent=+(L.rent*1.05).toFixed(2);
+  if(k==='nnn'){L.rent=+(L.rent-addOn(L.st)).toFixed(2);L.st='NNN'}
+  if(k==='guar')L.guar=true;if(k==='ti')L.ti=Math.round(L.ti/2);if(k==='dep')L.depMo=Math.max(2,L.depMo*2);if(k==='free')L.free=0;
+  it.msg=`Broker: “They'll do it. Revised terms below.”`;
+ }else if(R()<.5){it.done=true;S.cool=S.cool||{};S.cool[L.name]=S.q+99;it.result=`Broker: “They signed a deal down the street.” LOI dead.`}
+ else{L.final=true;it.msg=`Broker: “They won't move. This is best and final.”`}
+}
+function sign(it){
+ const L=it.loi,i=L.suite,sf=S.suites[i].sf,u=S.suites[i];if(u.lease){it.done=true;it.result='Suite is already leased.';return}
+ const c=L.ti*sf+lc(L);payTILC(c);
+ u.lease={name:L.name,tier:L.tier,st:L.st,rent:L.rent,bump:L.bump,term:L.term,left:L.term,free:L.free,dep:L.depMo*L.rent*sf/12,guar:L.guar,start:S.q+1+(u.bq||0),stress:0,age:0,suite:i};
+ S.used.push(L.name);S.stats.signed++;it.done=true;it.result=`Signed. ${fk(c)} in TI and commissions paid. ${u.bq?'Pre-leased: rent starts after construction and build-out.':'Build-out this quarter, rent starts next.'}`;
+ log(`Signed ${L.name} in Suite ${u.id}: ${d2(L.rent)}/SF ${L.st}, ${L.term/4} yrs.`);
+ S.inbox.forEach(x=>{if(x!==it&&x.loi&&x.loi.suite===i&&!x.done){x.done=true;x.result=`Suite ${u.id} went to ${L.name}.`}});
+}
+
+function genQuarter(){
+ S.flash={bk:S.pendingBk.splice(0)};S.inbox=S.news.splice(0);
+ S.suites.forEach((u,i)=>{const L=live(u);if(L&&L.left===3&&!L.asked&&!L.leaving){L.asked=true;
+  const nn=Math.max(nnnEq(L)*1.02,mkt(i)*.95),rent=+(nn+addOn(L.st)).toFixed(2),mrent=+(mkt(i)*1.05+addOn(L.st)).toFixed(2);
+  S.inbox.push(ev('info',`${L.name}: renewal`,`Their lease ends in 3 quarters. They propose 5 more years at <b>${d2(rent)}/SF ${L.st}</b> with $5/SF of TI. Market is ${d2(mkt(i))} NNN. Credit: ${TIERS[L.tier].label}.`,'renew',[['yes','Renew on their terms'],['mkt',`Counter at ${d2(mrent)}`],['no','Let it expire']],'no',{i,name:L.name,rent,mrent}))}});
+ if(S.q>1&&R()<.8){const ok=EV.filter(e=>e[2]());if(ok.length){const w={};ok.forEach(e=>w[e[0]]=e[1]);S.inbox.push(GEN[wpick(w)]())}}
+ S.suites.forEach((u,i)=>{if(u.lease||u.bq>1)return;const f=S.m*S.boost*(1+(S.capex.sign?.4:0)+(S.capex.facade?.2:0))*(S.rec>0?.7:1);
+  let n=(R()<.65*f?1:0)+(R()<.25*f?1:0);if(S.q===1)n=2;for(let k=0;k<n;k++){const l=genLOI(i);if(l)S.inbox.push(l)}});
+}
+
+/* ---------- valuation & exit ---------- */
+function valuation(){
+ let inc=0,oc=0,spr=0,gr=0,walt=0,wip=0;
+ S.suites.forEach((u,i)=>{const sf=u.sf,L=u.lease;if(u.bq){wip+=u.cost*.8;return}
+  if(L&&!L.leaving&&L.left>=4){inc+=nnnEq(L)*sf;oc+=sf;spr+=TIERS[L.tier].spread*sf;if(L.st!=='NNN')gr+=sf;walt+=L.left/4*sf}
+  else inc+=mkt(i)*sf*.5});
+ const noi=inc*.97;let cap=6.75+(oc?spr/oc:.3)+gr/tot()*.3+(oc&&walt/oc<3?.25:0)-(S.capex.roof?.15:0)-Math.min(.3,Math.max(-.3,mixTotal()*.03))-(S.m-1)*2+(S.rec>0?.25:0)+(1-oc/tot())*.5;
+ cap=Math.min(9.5,Math.max(5.5,cap));return{noi,cap,price:noi/cap*100+wip,wip};
+}
+function finish(reason,price){
+ const v=valuation();price=price||v.price;const net=price*.98-S.loan+S.cash+S.reserve,mult=net/S.equityIn,yrs=Math.max(.25,(S.q-1)/4);
+ S.over={reason,price,cap:v.noi/price*100,net,mult,irr:mult>0?mult**(1/yrs)-1:-1,yrs};
+ log(`Sold for ${fk(price)}.`);save();render();showEnd();
+}
+function refi(){
+ const v=valuation(),rate=Math.round((.0625+rng(-.0125,.015))*1e4)/1e4,max=v.price*.65,old=S.loan;let msg;
+ if(old>max){S.cash-=old-max;msg=`The appraisal only supports ${fk(max)}, so you paid down <b>${fk(old-max)}</b> at closing.`}
+ else{S.cash+=max-old;msg=`The appraisal supports a bigger loan: <b>${fk(max-old)}</b> cash-out.`}
+ S.loan=max;S.rate=rate;log(`Refinanced: ${fk(max)} at ${(rate*100).toFixed(2)}%.`);
+ S.news.push(ev('info','Your loan matured',`Year 5 is up, so you refinanced into a new interest-only loan at <b>${(rate*100).toFixed(2)}%</b> (65% of appraised value). ${msg}`));
+}
+function build(k,fin){
+ const b=BUILDS.find(x=>x.id===k),eq=fin?b.cost*.35:b.cost;if(S.cash<eq||busy()||landLeft()<b.sf||S.over)return;
+ S.cash-=eq;if(fin)S.loan+=b.cost*.65;S.landUsed=(S.landUsed||0)+b.sf;
+ const id='ABCDEFGHIJKL'[S.suites.length];S.suites.push({id,sf:b.sf,base:b.base,lease:null,bq:b.q,bt:b.q,cost:b.cost,kind:b.name});
+ log(`Broke ground on Suite ${id}: ${b.name}, ${fk(b.cost)}${fin?' (65% financed)':' (all cash)'}.`);
+}
+function openSell(){
+ const v=valuation(),net=v.price*.98-S.loan+S.cash+S.reserve,m=net/S.equityIn;
+ $('#sellBox').innerHTML=`<h2>Sell the center?</h2><p>Your broker's opinion of value, based on today's rent roll:</p><p class="big">${fk(v.price)}</p>
+ <div class="stats">${[['Stabilized NOI',fk(v.noi)],['Cap rate',v.cap.toFixed(2)+'%'],['Construction in progress',fk(v.wip)],['Loan payoff',fk(S.loan)],['Cash + reserve',fk(S.cash+S.reserve)],['Equity back',fk(net)],['Equity multiple',m.toFixed(2)+'x'],['Held',((S.q-1)/4)+' yrs']].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+ <p class="small">Buyers pay full value for leased suites with 1+ year left and about half for vacant or rolling space. Selling costs 2%.</p>
+ <div class="acts"><button class="pri" id="sellNow">Sell now</button><button id="sellNo">Keep holding</button></div>`;
+ $('#sell').classList.add('on');
+}
+function grade(o){if(o.reason==='foreclosure')return'Keys to the lender';const m=o.mult;return m>=2?'Legend. Your LPs want fund two.':m>=1.6?'Institutional grade.':m>=1.3?'Solid syndicator.':m>=1?"Should've bought T-bills.":'Capital call season.'}
+const escH=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function lbTop(){const r=await fetch(`${SB}/rest/v1/scores?select=name,mult,irr,yrs&order=mult.desc,created_at.asc&limit=10`,{headers:{apikey:SBK}});if(!r.ok)throw 0;return r.json()}
+function lbHTML(rows,me){return rows.length?`<ol class="best lb">${rows.map(r=>`<li class="${me&&r.name===me.name&&+r.mult===+me.mult?'hi':''}"><b>${(+r.mult).toFixed(2)}x</b> ${escH(r.name)} <span>${(r.irr*100).toFixed(1)}% IRR · ${+r.yrs} yrs</span></li>`).join('')}</ol>`:'<p class="small">No scores yet. Be the first.</p>'}
+async function fillLB(el,me){el.innerHTML='<p class="small">Loading leaderboard…</p>';try{el.innerHTML=lbHTML(await lbTop(),me)}catch(e){el.innerHTML='<p class="small">Couldn\'t reach the leaderboard right now.</p>'}}
+async function lbSubmit(){const o=S.over,inp=$('#lbName'),msg=$('#lbMsg'),btn=$('#lbBtn'),nm=inp.value.trim();
+ if(o.submitted){msg.textContent='Already submitted.';return}
+ if(!/^[A-Za-z0-9 _.\-]{2,16}$/.test(nm)){msg.textContent='Use 2 to 16 letters, numbers, spaces, dots, dashes or underscores.';return}
+ btn.disabled=true;msg.textContent='Submitting…';try{localStorage.setItem('landlord-name',nm)}catch(e){}
+ try{const r=await fetch(`${SB}/rest/v1/rpc/submit_score`,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({p_name:nm,p_mult:+o.mult.toFixed(2),p_irr:+o.irr.toFixed(4),p_yrs:o.yrs})});
+  const t=await r.json();if(t==='ok'){o.submitted=1;save();msg.textContent='You’re on the board!';fillLB($('#lbEnd'),{name:nm,mult:o.mult.toFixed(2)})}else{msg.textContent=typeof t==='string'?t:'Something went wrong. Try again.';btn.disabled=false}}
+ catch(e){msg.textContent='Couldn’t reach the leaderboard. Try again.';btn.disabled=false}}
+function bests(){try{return JSON.parse(localStorage.getItem('landlord-best'))||[]}catch(e){return[]}}
+function bestTable(list,hi){return list.length?`<h3>Your best runs</h3><ol class="best">${list.map((b,k)=>`<li class="${k===hi?'hi':''}"><b>${b.mult.toFixed(2)}x</b> <span>${(b.irr*100).toFixed(1)}% IRR · ${b.yrs} yrs · ${b.date}</span></li>`).join('')}</ol>`:''}
+function recordBest(o){if(o.reason==='foreclosure'||o.saved)return-1;o.saved=1;const e={mult:o.mult,irr:o.irr,yrs:o.yrs,date:new Date().toLocaleDateString()},l=bests();l.push(e);l.sort((a,b)=>b.mult-a.mult);const top=l.slice(0,5);try{localStorage.setItem('landlord-best',JSON.stringify(top))}catch(x){}save();return top.indexOf(e)}
+function showEnd(){
+ const o=S.over,g=grade(o),st=S.stats;
+ const txt=o.reason==='foreclosure'?`I just lost a strip center to the lender in LANDLORD, a CRE arcade game by Jon Moore. ${st.floods} flood(s), ${st.bk} tenant bankruptcy(ies), and one very bad quarter. Think you can underwrite better?\n\nPlay it here: ${GAME_URL}`
+  :`I just ran a strip center in LANDLORD, a CRE arcade game by Jon Moore. Verdict: ${g} ${o.mult.toFixed(2)}x equity multiple, ${(o.irr*100).toFixed(1)}% IRR over ${o.yrs} years, after ${st.floods} flood(s) and ${st.bk} tenant bankruptcy(ies). Think you can underwrite better?\n\nPlay it here: ${GAME_URL}`;
+ const hi=recordBest(o);
+ $('#endBox').innerHTML=`<h2>${o.reason==='foreclosure'?'GAME OVER':'DEAL CLOSED'}</h2><p class="big">${o.reason==='foreclosure'?'0.00x':o.mult.toFixed(2)+'x'}</p><p><b>${g}</b></p>
+ <div class="stats">${(o.reason==='foreclosure'?[['Held',o.yrs+' yrs'],['Equity lost',fk(S.equityIn)]]:[['Sale price',fk(o.price)],['Exit cap',o.cap.toFixed(2)+'%'],['Equity back',fk(o.net)],['Equity in',fk(S.equityIn)],['IRR (approx.)',(o.irr*100).toFixed(1)+'%'],['Held',o.yrs+' yrs']]).concat([['Leases signed',st.signed],['Floods',st.floods],['Bankruptcies',st.bk]]).map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+ ${hi===0&&bests().length>1?'<p class="msg"><b>New personal best!</b></p>':''}${bestTable(bests(),hi)}
+ ${o.reason==='foreclosure'?'':`<h3>Global leaderboard</h3>${o.submitted?'':`<div class="lbform"><input id="lbName" maxlength="16" placeholder="Your name" autocomplete="nickname" value="${escH((()=>{try{return localStorage.getItem('landlord-name')||''}catch(e){return''}})())}"><button class="pri" id="lbBtn">Submit score</button></div>`}<p class="small" id="lbMsg">Keep it clean: offensive names are blocked.</p>`}<div id="lbEnd"></div>
+ <h3>Share your score</h3><textarea id="shareTxt">${txt}</textarea>
+ <div class="acts"><a class="li" id="liLink" href="${liHref(txt)}">Post on LinkedIn</a><button id="copyBtn">Copy text</button><button id="againBtn">Play again</button></div>
+ <p class="small">Opens LinkedIn with your post filled in. The game link turns into a preview card. Edit the text above first if you like. If the box opens empty, use Copy text and paste.</p>`;
+ $('#shareTxt').addEventListener('input',e=>$('#liLink').href=liHref(e.target.value));
+ $('#end').classList.add('on');
+ fillLB($('#lbEnd'));
+}
+
+/* ---------- render ---------- */
+function render(){if(!S)return;renderHUD();renderBuild();renderStage();renderRoll();renderInbox();renderShop();renderLedger()}
+function renderHUD(){
+ const p=pl(false),v=valuation(),oc=S.suites.reduce((a,u,i)=>a+(live(u)?S.suites[i].sf:0),0)/tot(),q=Math.min(S.q,QTRS);
+ $('#hud').innerHTML=[['Quarter',`Q${q} · Yr ${Math.ceil(q/4)} of 10`],['Cash',fk(S.cash),S.cash<60000?'neg':''],['TI/LC reserve',fk(S.reserve)],['NOI run-rate',fk(p.noi*4)+'/yr',p.noi<0?'neg':''],['DSCR',(p.noi/DS()).toFixed(2)+'x',p.noi/DS()<1?'neg':'pos'],['Occupancy',Math.round(oc*100)+'%'],['Tenant mix',(()=>{const t=mixTotal();return(t>0?'+':t<0?'−':'')+Math.abs(t)})(),mixTotal()>0?'pos':mixTotal()<0?'neg':''],['Market rents',Math.round(S.m*S.boost*100)+(S.rec?' ↓':'')],['Loan',fk(S.loan)],['Est. value',fk(v.price)]]
+  .map(([a,b,c])=>`<div><span>${a}</span><b class="${c||''}">${b}</b></div>`).join('');
+}
+function renderStage(){
+ const X0=26,BW=350,brick=S.capex.facade?'#cf5a3f':'#a5503b';const ALL=S.suites.reduce((a,u)=>a+u.sf,0);let x=X0,s=`<rect width="400" height="180" fill="#7cc8f3"/><rect x="340" y="16" width="22" height="22" fill="#ffd23f"/><rect x="60" y="18" width="34" height="8" fill="#fff"/><rect x="68" y="12" width="18" height="6" fill="#fff"/><rect x="230" y="26" width="28" height="7" fill="#fff"/>`;
+ s+=`<rect x="${X0-3}" y="50" width="${BW+6}" height="9" fill="${S.capex.roof?'#eef2f5':'#7d8189'}" stroke="#1d1d1f" stroke-width="1.5"/>`;
+ S.suites.forEach((su,i)=>{const w=BW*su.sf/ALL,u=su;
+  if(su.bq){s+=`<rect x="${x}" y="${59+74*su.bq/su.bt*.6}" width="${w}" height="${74-74*su.bq/su.bt*.6}" fill="#c9b27c" stroke="#1d1d1f" stroke-width="1.5"/>`;for(let k=0;k<w-2;k+=10)s+=`<rect x="${x+k}" y="59" width="1.5" height="74" fill="#6b5a2e"/>`;s+=`<rect x="${x}" y="80" width="${w}" height="1.5" fill="#6b5a2e"/><rect x="${x}" y="104" width="${w}" height="1.5" fill="#6b5a2e"/><rect x="${x+w/2}" y="14" width="3" height="45" fill="#ffd23f" stroke="#1d1d1f" stroke-width=".8"/><rect x="${x+w/2-22}" y="14" width="44" height="3" fill="#ffd23f" stroke="#1d1d1f" stroke-width=".8"/><rect x="${x+w/2+16}" y="17" width="1" height="16" fill="#1d1d1f"/><rect x="${x+w/2+13}" y="33" width="7" height="5" fill="#ff5a36"/><text x="${x+w/2}" y="125" font-size="4" text-anchor="middle" fill="#1d1d1f">${su.bq}Q</text>`;x+=w;return}
+  const L=u.lease,lit=L&&L.start<=S.q,pend=L&&!lit;
+  s+=`<rect x="${x}" y="59" width="${w}" height="74" fill="${brick}" stroke="#1d1d1f" stroke-width="1.5"/>`;
+  s+=`<rect x="${x+4}" y="63" width="${w-8}" height="14" fill="${L?'#fffdf7':'#d8d1c2'}" stroke="#1d1d1f"/>`;
+  const nm=(L?L.name:'FOR LEASE').toUpperCase(),max=Math.floor((w-10)/5.2),t=nm.length>max?nm.slice(0,max-1)+'.':nm;
+  s+=`<text x="${x+w/2}" y="73" font-size="5" text-anchor="middle" fill="${L?'#1d1d1f':'#8a2a1a'}">${t.replace(/&/g,'&amp;')}</text>`;
+  if(S.capex.facade)for(let k=0;k<w-4;k+=8)s+=`<rect x="${x+2+k}" y="79" width="4" height="5" fill="#ff5a36"/><rect x="${x+6+k}" y="79" width="4" height="5" fill="#fff"/>`;
+  const ww=w<40?w-10:w-25;s+=`<rect x="${x+5}" y="87" width="${ww}" height="38" fill="${lit?'#ffe7a0':pend?'#cfc8b6':'#36404d'}" stroke="#1d1d1f"/>`;
+  if(w>=40)s+=`<rect x="${x+w-16}" y="93" width="11" height="32" fill="${lit?'#2b6f8f':'#4b4f56'}" stroke="#1d1d1f"/>`;
+  if(lit)for(let k=0;k<Math.min(3,Math.floor((ww-6)/14));k++)s+=`<rect x="${x+12+k*14}" y="106" width="5" height="5" fill="#1d1d1f"/><rect x="${x+11+k*14}" y="111" width="7" height="13" fill="${['#2b6fd0','#1f8f4e','#ff5a36'][k%3]}"/>`;
+  if(!L&&w>=40)s+=`<rect x="${x+w/2-17}" y="98" width="22" height="12" fill="#fff" stroke="#1d1d1f"/><text x="${x+w/2-6}" y="106" font-size="4" text-anchor="middle" fill="#c4321a">LEASE</text>`;
+  if(pend)s+=`<text x="${x+(w-20)/2+5}" y="108" font-size="4" text-anchor="middle" fill="#1d1d1f">SOON</text>`;
+  if(S.flash.bk&&S.flash.bk.includes(u.id))s+=`<g transform="rotate(-14 ${x+w/2} 105)"><rect x="${x+2}" y="100" width="${w-4}" height="9" fill="#ffd23f" stroke="#1d1d1f"/><text x="${x+w/2}" y="107" font-size="5" text-anchor="middle">CLOSED</text></g>`;
+  s+=`<text x="${x+3}" y="131" font-size="4" fill="#fff">${su.id}</text>`;x+=w});
+ s+=`<rect x="0" y="133" width="400" height="6" fill="#c9c4b8"/><rect x="0" y="139" width="400" height="41" fill="#3c4047"/>`;
+ for(let k=10;k<400;k+=26)s+=`<rect x="${k}" y="143" width="2" height="15" fill="${S.capex.lot?'#ffd23f':'#9b9479'}"/>`;
+ let cars=0;S.suites.forEach(u=>{if(live(u))cars+=2});const cc=['#ff5a36','#2b6fd0','#ffd23f','#fffdf7','#1f8f4e'];
+ for(let k=0;k<cars;k++){const cx=16+((k*3)%15)*26;s+=`<rect x="${cx}" y="146" width="16" height="9" fill="${cc[k%5]}" stroke="#1d1d1f"/><rect x="${cx+3}" y="143" width="10" height="4" fill="#bfe3f7" stroke="#1d1d1f"/>`}
+ if(S.capex.sign)s+=`<rect x="8" y="64" width="4" height="70" fill="#6b6f76"/><rect x="0" y="40" width="20" height="26" fill="#ff5a36" stroke="#1d1d1f"/><text x="10" y="51" font-size="4" text-anchor="middle" fill="#fff">MAPLE</text><text x="10" y="58" font-size="3.4" text-anchor="middle" fill="#fff">XING</text>`;
+ if(S.capex.flood)s+=`<rect x="0" y="176" width="400" height="4" fill="#5a6a3a"/>`;
+ if(S.flash.flood)s+=`<rect x="0" y="122" width="400" height="58" fill="#2f7fd0" opacity=".55"/><rect x="0" y="120" width="400" height="3" fill="#bfe3f7" opacity=".8"/>`;
+ $('#stage').innerHTML=s;
+}
+function renderRoll(){
+ $('#roll').innerHTML=S.suites.map((u,i)=>{const s=S.suites[i],L=u.lease,m=mkt(i);
+  if(u.bq&&!L)return`<div class="suite vac panel"><div class="sh"><b class="px">Suite ${s.id}</b><span class="small">${s.sf.toLocaleString()} SF</span></div><p style="margin:0"><b>Under construction</b>, ${u.bq} qtr${u.bq>1?'s':''} to go. ${u.kind}. ${u.bq===1?'Brokers can pre-lease it now.':''}</p><div class="risk">Progress<i style="width:${(1-u.bq/u.bt)*100}%;background:var(--sun)"></i></div></div>`;
+  if(!L)return`<div class="suite vac panel"><div class="sh"><b class="px">Suite ${s.id}</b><span class="small">${s.sf.toLocaleString()} SF</span></div><p style="margin:0"><b>Vacant.</b> Market rent ${d2(m)}/SF NNN. You carry ${fk(allOx()*s.sf)}/yr in taxes, insurance and CAM.</p></div>`;
+  const yr=1-(1-hazard(L,i))**4,started=L.start<=S.q;
+  return`<div class="suite panel"><div class="sh"><b class="px">Suite ${s.id}</b><span class="small">${s.sf.toLocaleString()} SF</span></div>
+  <h4>${L.name} <span class="badge t-${L.tier}">${TIERS[L.tier].label}</span> <span class="badge">${L.st}</span> <span class="badge">${CATS[catOf(L.name)]}</span></h4>
+  <div class="kv"><span>${d2(L.rent)}/SF · NNN equiv. ${d2(nnnEq(L))} vs market ${d2(m)}</span>
+  <span>${u.bq?`Pre-leased. Building finishes in ${u.bq} qtr${u.bq>1?'s':''}.`:!started?'Build-out. Rent starts next quarter.':L.leaving?`Leaving in ${L.left} qtrs`:`${L.left} qtrs left`}${started&&L.free>0?` · ${L.free*3} mo free rent left`:''}${L.deferQ>0?' · on 50% deferral':''}${L.owed>0&&!L.deferQ?` · owes ${fk(L.owed)}`:''}</span>
+  <span>Deposit ${fk(L.dep)} · ${L.tier==='national'?'Corporate credit':L.guar?'Personal guaranty':'No guaranty'}</span></div>
+  ${(()=>{const sy=synFor(L.name,i);return sy.notes.length?`<p class="small" style="margin:0 0 6px">${synTxt(sy)}</p>`:''})()}
+  <div class="risk">Default risk ${(yr*100).toFixed(0)}%/yr<i style="width:${Math.min(100,yr*250)}%"></i></div></div>`}).join('');
+}
+function loiCard(it){
+ const L=it.loi,i=L.suite,s=S.suites[i],m=mkt(i),nn=L.rent-addOn(L.st),n=ner(L),cost=L.ti*s.sf+lc(L),yr=1-(1-Math.min(2,Math.max(.5,1-.12*synFor(L.name,i).t))*TIERS[L.tier].hz*(nn>m*1.1?1.5:1)*(S.rec?1.8:1))**4;
+ const opts=[['rent','+5% rent'],L.st!=='NNN'&&['nnn','Make it NNN'],!L.guar&&L.tier!=='national'&&['guar','Require guaranty'],L.ti>0&&['ti','Halve the TI'],['dep','Double deposit'],L.free>0&&['free','Kill free rent']].filter(Boolean);
+ return`<article class="card loi panel ${it.done?'done':''}"><div class="hd"><span class="tag">LOI · SUITE ${s.id}</span><span class="small">${L.broker}</span></div>
+ <h4>${L.name} <span class="badge t-${L.tier}">${TIERS[L.tier].label} credit</span> <span class="badge">${CATS[catOf(L.name)]}</span></h4><p class="note">“${L.note}”</p>
+ <dl class="terms"><div><dt>Base rent</dt><dd>${d2(L.rent)}/SF ${L.st}</dd></div><div><dt>NNN equiv.</dt><dd>${d2(nn)} (mkt ${d2(m)})</dd></div>
+ <div><dt>Term</dt><dd>${L.term/4} yrs, ${(L.bump*100).toFixed(1)}%/yr</dd></div><div><dt>TI</dt><dd>$${L.ti}/SF (${fk(L.ti*s.sf)})</dd></div>
+ <div><dt>Free rent</dt><dd>${L.free*3} mo</dd></div><div><dt>Deposit</dt><dd>${L.depMo} mo (${fk(L.depMo*L.rent*s.sf/12)})</dd></div>
+ <div><dt>Guaranty</dt><dd>${L.tier==='national'?'Corporate':L.guar?'Personal':'None'}</dd></div><div><dt>Net effective</dt><dd class="${n>=m*.8?'pos':'neg'}">${d2(n)}/SF</dd></div></dl>
+ ${(()=>{const sy=synFor(L.name,i);return`<div class="fit"><b>Fit with your center: <span class="${sy.t>0?'pos':sy.t<0?'neg':''}">${sy.t>0?'+':sy.t<0?'−':''}${Math.abs(sy.t)}</span></b><span class="small">${synTxt(sy)}</span></div>`})()}
+ <p class="small" style="margin:0">Cash to sign ${fk(cost)} (TI + ${fk(lc(L))} commission) · default risk about ${(yr*100).toFixed(0)}%/yr</p>
+ ${it.msg&&!it.done?`<p class="msg">${it.msg}</p>`:''}
+ ${it.done?`<p class="res">${it.result}</p>`:`<div class="acts"><button class="pri" data-a="sign" data-id="${it.id}">Sign</button>${!L.final&&L.rounds<2?opts.map(([k,l])=>`<button data-a="ctr" data-k="${k}" data-id="${it.id}">${l}</button>`).join(''):''}<button data-a="pass" data-id="${it.id}">Pass</button></div>`}</article>`;
+}
+function evCard(it){
+ return`<article class="card ${it.tone} panel ${it.done?'done':''}"><h4>${it.title}</h4><div>${it.body}</div>
+ ${it.done?(it.result?`<p class="res">${it.result}</p>`:''):`<div class="acts">${it.choices?it.choices.map(([k,l],j)=>`<button class="${j?'':'pri'}" data-a="ev" data-k="${k}" data-id="${it.id}">${l}</button>`).join(''):`<button data-a="ok" data-id="${it.id}">Got it</button>`}</div>`}</article>`;
+}
+function renderInbox(){
+ const open=S.inbox.filter(x=>!x.done).length;$('#inboxTitle').textContent=`Inbox${open?` (${open})`:''}`;
+ const items=[...S.inbox].sort((a,b)=>a.done-b.done);
+ $('#inbox').innerHTML=items.length?items.map(it=>it.kind==='loi'?loiCard(it):evCard(it)).join(''):'<div class="panel empty">Quiet quarter. No LOIs, no fires.</div>';
+ const pend=S.inbox.filter(x=>!x.done&&(x.kind==='loi'||x.choices)).length;
+ $('#endq').textContent=S.over?'Game over':`End Q${S.q}`+(pend?` · ${pend} open`:' ▸');$('#endq').disabled=!!S.over;
+}
+function renderBuild(){
+ const ll=landLeft(),bz=busy();
+ $('#bstat').textContent=`${ll.toLocaleString()} SF of buildable land left · ${bz?'Your crew is busy. One project at a time.':'Crew available.'} Financing puts 65% on your loan at ${(S.rate*100).toFixed(2)}%, so debt service goes up right away.`;
+ $('#builds').innerHTML=BUILDS.map(b=>{const yoc=b.base*S.m*S.boost/(b.cost/b.sf)*100,no=bz||ll<b.sf||S.over;
+  return`<div class="item panel"><b>${b.name}</b><span class="small">${b.sf.toLocaleString()} SF · ${b.q} quarters to build · ${fk(b.cost)}</span><p>${b.desc} Market rent ${d2(b.base*S.m*S.boost)} NNN, a <b>${yoc.toFixed(1)}%</b> yield on cost once leased.</p>
+  <div class="acts" style="margin-top:4px"><button data-a="bld" data-k="${b.id}" ${no||S.cash<b.cost?'disabled':''}>Pay cash</button><button data-a="bldf" data-k="${b.id}" ${no||S.cash<b.cost*.35?'disabled':''}>Finance · ${fk(b.cost*.35)} down</button></div></div>`}).join('');
+}
+function renderShop(){
+ const fl=`<div class="item panel ${S.floodIns?'own':''}"><b>Flood insurance policy</b><p>$1.00/SF/yr added to insurance. Pays 80% of flood damage. NNN tenants share the premium; on gross and MG space it's on you.</p><button data-a="fins">${S.floodIns?'Cancel policy':'Buy policy'}</button></div>`;
+ $('#shop').innerHTML=fl+SHOP.map(p=>{const own=S.capex[p.id];return`<div class="item panel ${own?'own':''}"><b>${p.name}</b><p>${p.desc}</p><button data-a="buy" data-k="${p.id}" ${own||S.cash<p.cost||S.over?'disabled':''}>${own?'Done ✓':'Build · '+fk(p.cost)}</button></div>`}).join('');
+}
+function renderLedger(){
+ const h=S.hist,mx=Math.max(20000,...h.map(x=>Math.abs(x.cf)));
+ $('#bars').innerHTML=Array.from({length:QTRS},(_,k)=>{const x=h[k];if(!x)return'<div class="b"><div class="u"></div><div class="d"></div></div>';const pct=Math.abs(x.cf)/mx*100,c=x.cf>=0?'#1f8f4e':'#ff5a36';
+  return`<div class="b" title="Q${x.q}: ${fk(x.cf)}"><div class="u">${x.cf>=0?`<i style="height:${pct}%;background:${c}"></i>`:''}</div><div class="d">${x.cf<0?`<i style="height:${pct}%;background:${c}"></i>`:''}</div></div>`}).join('');
+ const tot=h.reduce((a,x)=>a+x.cf,0);$('#barsNote').textContent=h.length?`${h.length} of ${QTRS} quarters. Cumulative operating cash flow ${fk(tot)}. Capital spending, TI and events are paid from cash separately.`:'Bars appear as quarters close.';
+ $('#log').innerHTML=S.log.map(l=>`<li>${l}</li>`).join('');
+}
+
+/* ---------- input ---------- */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-a]');if(!b||!S||S.over&&b.dataset.a!=='x')return;
+ const a=b.dataset.a,k=b.dataset.k,it=S.inbox.find(x=>x.id==b.dataset.id);
+ if(a==='sign')sign(it);else if(a==='ctr')counter(it,k);else if(a==='pass'){it.done=true;it.result='Passed.';S.cool=S.cool||{};S.cool[it.loi.name]=S.q+6}
+ else if(a==='ev')resolve(it,k);else if(a==='ok')it.done=true;
+ else if(a==='fins'){S.floodIns=!S.floodIns;log(S.floodIns?'Bound a flood policy.':'Cancelled the flood policy.')}
+ else if(a==='bld'||a==='bldf')build(k,a==='bldf');
+ else if(a==='buy'){const p=SHOP.find(x=>x.id===k);if(S.cash<p.cost)return;S.cash-=p.cost;S.capex[k]=1;if(k==='facade')S.boost*=1.08;if(k==='lot')S.boost*=1.03;log(`Built: ${p.name} (${fk(p.cost)}).`)}
+ save();if(!S.over)render();
+});
+$('#sellBtn').addEventListener('click',()=>{if(S&&!S.over)openSell()});
+$('#sellBox').addEventListener('click',e=>{if(e.target.id==='sellNow'){$('#sell').classList.remove('on');finish('sold')}if(e.target.id==='sellNo')$('#sell').classList.remove('on')});
+$('#lbOpen').addEventListener('click',()=>{$('#lbm').classList.add('on');fillLB($('#lbList'))});
+$('#lbClose').addEventListener('click',()=>$('#lbm').classList.remove('on'));
+$('#endq').addEventListener('click',()=>{if(S&&!S.over)endQuarter()});
+$('#startBtn').addEventListener('click',()=>{$('#start').classList.remove('on');newGame()});
+$('#contBtn').addEventListener('click',()=>{$('#start').classList.remove('on');render()});
+$('#howBtn').addEventListener('click',()=>{$('#startBtn').textContent=S&&!S.over?'Restart':'Start';$('#contBtn').hidden=!(S&&!S.over);$('#contBtn').textContent='Back to the game';$('#start').classList.add('on')});
+$('#newBtn').addEventListener('click',()=>{$('#end').classList.remove('on');newGame()});
+$('#endBox').addEventListener('click',e=>{
+ if(e.target.id==='lbBtn')lbSubmit();
+ if(e.target.id==='againBtn'){$('#end').classList.remove('on');newGame()}
+ if(e.target.id==='copyBtn'){const t=$('#shareTxt');t.select();navigator.clipboard?.writeText(t.value).then(()=>e.target.textContent='Copied ✓',()=>e.target.textContent='Select and copy above')}
+});
+
+function save(){try{localStorage.setItem('landlord-v1',JSON.stringify(S))}catch(e){}}
+window.claude?.hot?.snapshot?.(()=>S);
+function boot(d){
+ let sv=d&&d.q?d:null;if(!sv){try{sv=JSON.parse(localStorage.getItem('landlord-v1'))}catch(e){}}
+ if(sv&&sv.q){sv.seen??={};sv.cool??={};if(sv.suites[0].sf===undefined)sv.suites.forEach((u,i)=>Object.assign(u,{sf:SUITES[i].sf,base:SUITES[i].base}));sv.loan??=2500000;sv.rate??=.0625;sv.landUsed??=0;S=sv;render();if(S.over)showEnd();else if(!(d&&d.q)){$('#contBtn').hidden=false;$('#start').classList.add('on')}}
+ else $('#start').classList.add('on');
+ $('#bestStart').innerHTML=bestTable(bests(),-1);
+}
+const h=window.claude?.hot;h?.ready?h.ready(boot):boot(h?.data??{});
+}
+</script>
+</body>
+</html>
