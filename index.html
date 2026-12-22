@@ -206,7 +206,16 @@ const SHOP=[
  {id:'roof',name:'New TPO roof',cost:180000,desc:'No more roof leaks. Buyers pay up for it (−15 bps exit cap).'},
  {id:'flood',name:'Drainage & flood berm',cost:110000,desc:'Cuts flood damage by 60%.'},
  {id:'sign',name:'Pylon sign on the highway',cost:35000,desc:'More LOIs for vacant suites.'},
- {id:'led',name:'Smart HVAC controls',cost:60000,desc:'CAM −15%. HVAC failures cost less.'}];
+ {id:'led',name:'Smart HVAC controls',cost:60000,desc:'CAM −15%. HVAC failures cost less.'},
+ {id:'cam',name:'Security cameras + monitoring',cost:25000,desc:'Stops most vandalism before it happens.'},
+ {id:'bollard',name:'Storefront bollards',cost:30000,desc:'Steel posts out front. No more cars through the glass.'},
+ {id:'sewer',name:'Reline the sewer main',cost:45000,desc:'Ends sewer backups for good.'},
+ {id:'freeze',name:'Pipe insulation + freeze sensors',cost:20000,desc:'Prevents burst pipes and softens ice storms.'},
+ {id:'ada',name:'ADA audit + retrofit',cost:50000,desc:'Bulletproofs you against ADA lawsuits.'},
+ {id:'sprink',name:'Sprinkler + fire system upgrade',cost:90000,desc:'Keeps the fire marshal happy. Insurance premiums −10%.'},
+ {id:'grease',name:'Shared grease interceptor',cost:35000,desc:'No more grease trap disasters. Restaurants like a ready-to-go kitchen site.'},
+ {id:'pest',name:'Termite bond + pest program',cost:12000,desc:'Stops termite damage.'},
+ {id:'ev',name:'EV charging stations',cost:80000,desc:'About $18k a year in charging income. Market rents +2%.'}];
 
 const CATS={auto:'Auto',pet:'Pet',beauty:'Beauty',office:'Office',liquor:'Liquor',value:'Daily needs',food:'Restaurant',cafe:'Cafe',medical:'Medical',fitness:'Fitness',service:'Service',kids:'Kids',fun:'Entertainment',shop:'Specialty retail',vice:'CBD/vape'};
 const CAT=Object.fromEntries(TENANTS.map(t=>[t.n,t.cat]));
@@ -264,7 +273,7 @@ function pl(apply){
   if(L.deferQ>0){if(apply)L.owed=(L.owed||0)+b/2;b/=2}
   else if(L.owed>0){const p=Math.min(L.owed,L.owedPay||L.owed/4);repay+=p;if(apply)L.owed-=p}
   base+=b;rec+=L.st==='NNN'?all*sf/4:L.st==='MG'?o.cam*sf/4:0});
- const ox=all*tot()/4,noi=base+rec-ox;return{base,rec,ox,noi,repay,cf:noi+repay-DS()};
+ const ox=all*tot()/4,noi=base+rec-ox+(S.capex.ev?4500:0);return{base,rec,ox,noi,repay,cf:noi+repay-DS()};
 }
 
 function endQuarter(){
@@ -340,25 +349,26 @@ const EV=[['damage',3.1,()=>1],['tax',.7,()=>S.adj.tax<1.5],['ins',.6,()=>S.adj.
 
 const DMG=[
  {id:'flood',w:.55},
- {id:'roof',w:.35,ok:()=>!S.capex.roof,t:'Roof leak',c:[40000,90000],cls:'struct',b:'The 22-year-old roof finally gave out. Roof and structure are the landlord’s under every lease you have. A new roof would end this.'},
+ {id:'roof',w:.35,prev:()=>S.capex.roof,pm:'A storm hammered the area, but your new roof held. Not a drop inside.',t:'Roof leak',c:[40000,90000],cls:'struct',b:'The 22-year-old roof finally gave out. Roof and structure are the landlord’s under every lease you have. A new roof would end this.'},
  {id:'hail',w:.3,t:'Hailstorm',c:[30000,120000],cls:'ins',m:()=>S.capex.roof?.4:1,b:'Golf-ball hail shredded rooftop units and skylights.'},
  {id:'hvac',w:.45,t:'HVAC died',cls:'suite',c:[12000,25000],m:()=>S.capex.led?.7:1,b:'The rooftop unit is done and needs replacing.'},
  {id:'sinkhole',w:.2,t:'Sinkhole in the parking lot',cls:'cam',c:[35000,80000],m:()=>S.capex.lot?.5:1,b:'A storm drain collapsed and swallowed two parking spaces.'},
- {id:'pipe',w:.3,t:'Burst pipe',cls:'suite',c:[8000,30000],b:'A pipe froze and burst overnight, flooding the back of the suite.'},
- {id:'sewer',w:.25,t:'Sewer backup',cls:'cam',c:[15000,45000],m:()=>S.capex.flood?.5:1,b:'The main sewer line backed up into the service corridor.'},
- {id:'crash',w:.2,t:'Car through the storefront',cls:'ins',c:[25000,70000],b:'A driver hit the gas instead of the brake and ended up in the sales floor.'},
- {id:'vandal',w:.3,t:'Vandalism',cls:'suite',c:[4000,15000],m:()=>S.capex.lot?.5:1,b:'Smashed glass and graffiti overnight.'},
- {id:'ada',w:.2,t:'ADA lawsuit',cls:'struct',c:[30000,70000],b:'A serial plaintiff sued over ramp slopes and parking signage. You settle and retrofit.'},
- {id:'fire',w:.15,t:'Fire marshal orders a sprinkler upgrade',cls:'struct',c:[45000,110000],b:'The sprinkler system is out of code. Capital code work stays with the landlord, even under NNN.'},
+ {id:'pipe',w:.3,prev:()=>S.capex.freeze,pm:'The freeze sensors caught a pipe about to burst at 3 a.m. Your maintenance guy fixed it for $200.',t:'Burst pipe',cls:'suite',c:[8000,30000],b:'A pipe froze and burst overnight, flooding the back of the suite.'},
+ {id:'sewer',w:.25,prev:()=>S.capex.sewer,pm:'Heavy rain overwhelmed the city lines, but your relined sewer main held. Neighbors weren’t so lucky.',t:'Sewer backup',cls:'cam',c:[15000,45000],m:()=>S.capex.flood?.5:1,b:'The main sewer line backed up into the service corridor.'},
+ {id:'crash',w:.2,prev:()=>S.capex.bollard,pm:'A driver jumped the curb and hit your bollards instead of the storefront. Dented bumper, zero damage to you.',t:'Car through the storefront',cls:'ins',c:[25000,70000],b:'A driver hit the gas instead of the brake and ended up in the sales floor.'},
+ {id:'vandal',w:.3,t:'Vandalism',cls:'suite',c:[4000,15000],prev:()=>S.capex.cam&&R()<.8,pm:'Cameras caught two kids with spray paint before they got started. Police handled it.',m:()=>S.capex.lot?.5:1,b:'Smashed glass and graffiti overnight.'},
+ {id:'ada',w:.2,prev:()=>S.capex.ada,pm:'A serial ADA plaintiff toured the center, found nothing to sue over, and moved on.',t:'ADA lawsuit',cls:'struct',c:[30000,70000],b:'A serial plaintiff sued over ramp slopes and parking signage. You settle and retrofit.'},
+ {id:'fire',w:.15,prev:()=>S.capex.sprink,pm:'The fire marshal’s annual inspection came back clean.',t:'Fire marshal orders a sprinkler upgrade',cls:'struct',c:[45000,110000],b:'The sprinkler system is out of code. Capital code work stays with the landlord, even under NNN.'},
  {id:'transformer',w:.15,t:'Transformer failure',cls:'cam',c:[20000,55000],m:()=>S.capex.led?.7:1,b:'The whole center went dark for a day.'},
- {id:'grease',w:.2,ok:()=>occ().some(([u])=>catOf(u.lease.name)==='food'),cat:'food',t:'Grease trap overflow',cls:'suite',c:[6000,20000],b:'The restaurant skipped trap cleanings and it backed up into the line.'},
+ {id:'grease',w:.2,ok:()=>occ().some(([u])=>catOf(u.lease.name)==='food'),prev:()=>S.capex.grease,pm:'The shared grease interceptor handled a heavy holiday rush without a hiccup.',cat:'food',t:'Grease trap overflow',cls:'suite',c:[6000,20000],b:'The restaurant skipped trap cleanings and it backed up into the line.'},
  {id:'mold',w:.15,t:'Mold behind the drywall',cls:'suite',c:[15000,40000],b:'An old leak left mold in the walls. It has to be remediated before the space can stay open.'},
- {id:'termite',w:.1,t:'Termite damage',cls:'struct',c:[20000,50000],b:'Termites got into the wood framing behind the storefronts.'},
- {id:'lights',w:.2,ok:()=>!S.capex.lot,t:'Parking lot lights failed',cls:'cam',c:[10000,25000],b:'Half the poles went dark and tenants are complaining about safety.'},
+ {id:'termite',w:.1,prev:()=>S.capex.pest,pm:'The pest inspector found termites at the property line and treated them before they reached your framing.',t:'Termite damage',cls:'struct',c:[20000,50000],b:'Termites got into the wood framing behind the storefronts.'},
+ {id:'lights',w:.2,prev:()=>S.capex.lot,pm:'The new LED lot lighting rode out a power surge that would have fried the old fixtures.',t:'Parking lot lights failed',cls:'cam',c:[10000,25000],b:'Half the poles went dark and tenants are complaining about safety.'},
  {id:'signhit',w:.1,ok:()=>S.capex.sign,t:'A truck clipped your pylon sign',cls:'ins',c:[15000,35000],b:'The sign is leaning over the highway.'},
- {id:'ice',w:.15,t:'Ice storm',cls:'cam',c:[10000,30000],b:'Snow removal, salt and a crushed gutter line.'}];
+ {id:'ice',w:.15,m:()=>S.capex.freeze?.6:1,t:'Ice storm',cls:'cam',c:[10000,30000],b:'Snow removal, salt and a crushed gutter line.'}];
 GEN.damage=function(){
  const ok=DMG.filter(d=>!d.ok||d.ok()),w={};ok.forEach(d=>w[d.id]=d.w);const dk=wpick(w),d=DMG.find(x=>x.id===dk);if(d.id==='flood')return GEN.flood();
+ if(d.prev&&d.prev()){log(`Upgrade paid off: avoided ${d.t.toLowerCase()}.`);return ev('good','Your upgrade paid off',d.pm)}
  const cost=rng(...d.c)*(d.m?d.m():1);let ll=0,ln='',title=d.t;
  if(d.cls==='struct'){ll=cost;ln=`Cost ${fk(cost)}. Structure and code work belong to the landlord under NNN, MG and gross leases alike.`}
  else if(d.cls==='ins'){const ded=Math.min(cost,25000);ll=ded;S.adj.ins*=1.08;ln=`Damage ${fk(cost)}. Insurance paid ${fk(cost-ded)} and you paid the ${fk(ded)} deductible. Premiums rise 8%, which NNN tenants share through pass-throughs.`}
@@ -601,7 +611,7 @@ document.addEventListener('click',e=>{
  else if(a==='ev')resolve(it,k);else if(a==='ok')it.done=true;
  else if(a==='fins'){S.floodIns=!S.floodIns;log(S.floodIns?'Bound a flood policy.':'Cancelled the flood policy.')}
  else if(a==='bld'||a==='bldf')build(k,a==='bldf');
- else if(a==='buy'){const p=SHOP.find(x=>x.id===k);if(S.cash<p.cost)return;S.cash-=p.cost;S.capex[k]=1;if(k==='facade')S.boost*=1.08;if(k==='lot')S.boost*=1.03;log(`Built: ${p.name} (${fk(p.cost)}).`)}
+ else if(a==='buy'){const p=SHOP.find(x=>x.id===k);if(S.cash<p.cost)return;S.cash-=p.cost;S.capex[k]=1;if(k==='facade')S.boost*=1.08;if(k==='ev')S.boost*=1.02;if(k==='sprink')S.adj.ins*=.9;if(k==='lot')S.boost*=1.03;log(`Built: ${p.name} (${fk(p.cost)}).`)}
  save();if(!S.over)render();
 });
 $('#sellBtn').addEventListener('click',()=>{if(S&&!S.over)openSell()});
